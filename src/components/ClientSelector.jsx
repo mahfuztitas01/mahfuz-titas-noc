@@ -6,6 +6,7 @@ import { useToast } from './Toast'
 import { classes } from '../utils/format'
 
 const DOT = { online: 'bg-emerald-500', warning: 'bg-amber-500', offline: 'bg-red-500' }
+const dotFor = (status) => DOT[status] || 'bg-slate-400'
 
 export default function ClientSelector() {
   const { client, clients, setClientId } = useClient()
@@ -22,6 +23,20 @@ export default function ClientSelector() {
     return () => document.removeEventListener('mousedown', onClick)
   }, [])
 
+  if (!client) {
+    return (
+      <button
+        onClick={() => navigate('/clients')}
+        className="flex items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-white px-2.5 py-1.5 text-left hover:bg-slate-50 dark:border-noc-border dark:bg-noc-panel2"
+        title="Add your first client"
+      >
+        <span className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
+        <Building2 className="hidden h-4 w-4 text-slate-400 sm:block" />
+        <span className="text-xs font-semibold text-slate-500 dark:text-slate-300">No client — add one</span>
+      </button>
+    )
+  }
+
   const choose = (c) => {
     setClientId(c.id)
     setOpen(false)
@@ -35,7 +50,7 @@ export default function ClientSelector() {
         className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left hover:bg-slate-50 dark:border-noc-border dark:bg-noc-panel2 dark:hover:bg-slate-700/40"
         title="Active client"
       >
-        <span className={classes('h-2 w-2 shrink-0 rounded-full', DOT[client.status] || DOT.online)} />
+        <span className={classes('h-2 w-2 shrink-0 rounded-full', dotFor(client.status))} />
         <Building2 className="hidden h-4 w-4 text-slate-400 sm:block" />
         <span className="max-w-[130px] truncate text-xs font-semibold text-slate-700 dark:text-slate-100">
           {client.name}
@@ -58,7 +73,7 @@ export default function ClientSelector() {
                     c.id === client.id && 'bg-brand-50/60 dark:bg-brand-500/10'
                   )}
                 >
-                  <span className={classes('h-2 w-2 shrink-0 rounded-full', DOT[c.status] || DOT.online)} />
+                  <span className={classes('h-2 w-2 shrink-0 rounded-full', dotFor(c.status))} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{c.name}</span>
                     <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{c.short} · {c.region} · {c.plan}</span>

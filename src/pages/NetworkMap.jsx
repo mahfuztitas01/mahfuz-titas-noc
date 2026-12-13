@@ -14,6 +14,7 @@ import { useToast } from '../components/Toast'
 import { CATEGORIES, VENDORS, getVendor, getCategoryIcon } from '../data/vendors'
 import { getModel, getPorts, getModelsForVendor, KINDS } from '../data/deviceModels'
 import { classes, statusToTone } from '../utils/format'
+import NoClientState from '../components/NoClientState'
 
 const NODE_ICONS = {
   internet: Globe2, isp: Globe2, core: Router, fw: Shield, sw: Cable,
@@ -58,7 +59,7 @@ export default function NetworkMap() {
   const [connectFrom, setConnectFrom] = useState(null)
   const [dragging, setDragging] = useState(null)
   const [nodeModal, setNodeModal] = useState(null)
-  const [form, setForm] = useState({ label: '', ip: '', status: 'online', tier: 5, category: 'Router', vendor: 'mikrotik', model: 'rb4011' })
+  const [form, setForm] = useState({ label: '', ip: '', status: 'offline', tier: 5, category: 'Router', vendor: 'mikrotik', model: 'rb4011' })
   const [linkModal, setLinkModal] = useState(null) // { index?, from, to, type }
   const [selected, setSelected] = useState(null)
 
@@ -69,16 +70,17 @@ export default function NetworkMap() {
   useEffect(() => { edgesRef.current = edges }, [edges])
 
   useEffect(() => {
-    const t = data.topology
+    const t = data.topology || { nodes: [], edges: [] }
     const laid = layout(t.nodes)
-    setNodes(t.nodes.map((n) => ({ ...n, x: n.x ?? laid[n.id].x, y: n.y ?? laid[n.id].y })))
-    setEdges(t.edges.map(normEdge))
+    setNodes((t.nodes || []).map((n) => ({ ...n, x: n.x ?? laid[n.id]?.x ?? 40, y: n.y ?? laid[n.id]?.y ?? 40 })))
+    setEdges((t.edges || []).map(normEdge))
     setEdit(false); setConnectMode(false); setConnectFrom(null); setSelected(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [client.id])
+  }, [client?.id])
 
-  const persist = (n = nodesRef.current, e = edgesRef.current) =>
-    saveTopology(client.id, { nodes: n.map(cleanNode), edges: e.map(cleanEdge) })
+  const persist = (n = nodesRef.current, e = edgesRef.current) => {
+    if (client) saveTopology(client.id, { nodes: n.map(cleanNode), edges: e.map(cleanEdge) })
+  }
 
   useEffect(() => {
     if (!dragging) return
@@ -117,7 +119,7 @@ export default function NetworkMap() {
     setConnectFrom(null)
   }
 
-  const addNode = () => { setForm({ label: '', ip: '', status: 'online', tier: 5, category: 'Router', vendor: 'mikrotik', model: 'rb4011' }); setNodeModal({ mode: 'add' }) }
+  const addNode = () => { setForm({ label: '', ip: '', status: 'offline', tier: 5, category: 'Router', vendor: 'mikrotik', model: 'rb4011' }); setNodeModal({ mode: 'add' }) }
   const editNode = (n) => { setForm({ label: n.label, ip: n.ip, status: n.status, tier: n.tier, category: n.category || 'Router', vendor: n.vendor || 'generic', model: n.model || '', id: n.id }); setNodeModal({ mode: 'edit' }) }
 
   const saveNode = () => {
@@ -172,6 +174,8 @@ export default function NetworkMap() {
   const posOf = (id) => nodes.find((n) => n.id === id)
   const labelOf = (id) => posOf(id)?.label || id
 
+  if (!client) return <NoClientState />
+
   return (
     <div className="space-y-6">
       <Card
@@ -196,6 +200,12 @@ export default function NetworkMap() {
           </div>
         }
       >
+        {nodes.length === 0 && (
+          <div className="py-12 text-center">
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No devices on this map yet</p>
+            <p className="mt-1 text-xs text-slate-400">Use Edit Map → Add Device to draw {client.name}'s network.</p>
+          </div>
+        )}
         <div className="overflow-auto">
           <div ref={containerRef} className="relative" style={{ width, height, minWidth: width }}>
             <svg className="absolute inset-0" width={width} height={height}>

@@ -34,7 +34,7 @@ export default function ServiceGraphs() {
     <div className="space-y-6">
       <Card
         title="Service Graphs"
-        subtitle="Network performance metrics"
+        subtitle="Network performance metrics — no data yet, graphs stay at zero until a backend is connected"
         action={
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-noc-panel2">
             {RANGES.map((r) => (

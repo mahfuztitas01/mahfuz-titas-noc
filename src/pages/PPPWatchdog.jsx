@@ -7,6 +7,7 @@ import Modal from '../components/Modal'
 import StatusBadge from '../components/StatusBadge'
 import { useClient } from '../context/ClientContext'
 import { statusToTone } from '../utils/format'
+import NoClientState from '../components/NoClientState'
 
 const STAT_CARDS = [
   { key: 'total', label: 'Total PPPoE Users', icon: Users, tone: 'info' },
@@ -40,6 +41,8 @@ export default function PPPWatchdog() {
     { key: 'upload', header: 'Upload', render: (r) => `${r.upload} Mbps` },
     { key: 'status', header: 'Status', render: (r) => <StatusBadge tone={statusToTone(r.status)} label={r.status} /> },
   ]
+
+  if (!client) return <NoClientState />
 
   return (
     <div className="space-y-6">

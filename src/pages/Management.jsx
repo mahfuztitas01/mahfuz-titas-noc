@@ -17,12 +17,7 @@ const TABS = [
   { key: 'access', label: 'Access Control', icon: Lock },
 ]
 
-const ACCESS_RULES = [
-  { id: 1, rule: 'NOC Engineers — full read/write to monitoring', allow: true },
-  { id: 2, rule: 'Support Engineers — read + acknowledge alerts', allow: true },
-  { id: 3, rule: 'Viewers — read-only dashboards', allow: true },
-  { id: 4, rule: 'Block SSH from outside management VLAN', allow: false },
-]
+const ACCESS_RULES = []
 
 const EMPTY = { name: '', username: '', role: 'NOC Engineer', status: 'active', password: '' }
 
@@ -130,10 +125,10 @@ export default function Management() {
       {tab === 'radius' && (
         <Card title="RADIUS" subtitle="Authentication server configuration">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div><label className="noc-label">RADIUS Server</label><input className="noc-input" defaultValue="172.17.55.50" /></div>
+            <div><label className="noc-label">RADIUS Server</label><input className="noc-input" placeholder="e.g. 172.17.55.50" /></div>
             <div><label className="noc-label">Auth Port</label><input className="noc-input" defaultValue="1812" /></div>
             <div><label className="noc-label">Accounting Port</label><input className="noc-input" defaultValue="1813" /></div>
-            <div><label className="noc-label">Shared Secret</label><input className="noc-input" type="password" defaultValue="secret" /></div>
+            <div><label className="noc-label">Shared Secret</label><input className="noc-input" type="password" placeholder="shared secret" /></div>
           </div>
           <div className="mt-4 flex justify-end">
             <Button onClick={() => push('RADIUS settings saved', 'success')}>Save</Button>
@@ -143,6 +138,9 @@ export default function Management() {
 
       {tab === 'access' && (
         <Card title="Access Control" subtitle="Role-based access rules">
+          {ACCESS_RULES.length === 0 ? (
+            <div className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">No access rules configured yet.</div>
+          ) : (
           <ul className="divide-y divide-slate-100 dark:divide-noc-border/60">
             {ACCESS_RULES.map((a) => (
               <li key={a.id} className="flex items-center justify-between py-3 first:pt-0 last:pb-0">
@@ -151,6 +149,7 @@ export default function Management() {
               </li>
             ))}
           </ul>
+          )}
         </Card>
       )}
 

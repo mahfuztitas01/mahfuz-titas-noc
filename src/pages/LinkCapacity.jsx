@@ -4,6 +4,7 @@ import ProgressBar from '../components/ProgressBar'
 import StatusBadge from '../components/StatusBadge'
 import { useClient } from '../context/ClientContext'
 import { statusToTone } from '../utils/format'
+import NoClientState from '../components/NoClientState'
 
 function Metric({ icon: Icon, label, value, tone }) {
   return (
@@ -19,12 +20,18 @@ function Metric({ icon: Icon, label, value, tone }) {
 export default function LinkCapacity() {
   const { client, data } = useClient()
   const links = data.links
+  if (!client) return <NoClientState />
+  const totalCap = links.reduce((s, l) => s + l.capacity, 0)
+  const totalCur = links.reduce((s, l) => s + l.current, 0)
   return (
     <div className="space-y-6">
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-noc-border dark:bg-noc-panel">
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Link capacity for</span>{' '}
         <span className="font-semibold text-slate-900 dark:text-white">{client.name}</span>
       </div>
+      {links.length === 0 && (
+        <Card><div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No links configured yet — link capacity will appear once real link data is connected.</div></Card>
+      )}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {links.map((l) => {
           const utilTone = l.utilization > 85 ? 'critical' : l.utilization > 65 ? 'warning' : 'success'
@@ -63,12 +70,12 @@ export default function LinkCapacity() {
 
       <Card title="Aggregate Capacity" subtitle="Combined utilization across all links">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Metric icon={Gauge} label="Total Capacity" value={`${links.reduce((s, l) => s + l.capacity, 0)} Mbps`} />
-          <Metric icon={ArrowDownToLine} label="Total Current" value={`${links.reduce((s, l) => s + l.current, 0)} Mbps`} />
+          <Metric icon={Gauge} label="Total Capacity" value={`${totalCap} Mbps`} />
+          <Metric icon={ArrowDownToLine} label="Total Current" value={`${totalCur} Mbps`} />
           <Metric
             icon={Activity}
             label="Combined Utilization"
-            value={`${Math.round((links.reduce((s, l) => s + l.current, 0) / links.reduce((s, l) => s + l.capacity, 0)) * 100)}%`}
+            value={`${totalCap > 0 ? Math.round((totalCur / totalCap) * 100) : 0}%`}
           />
         </div>
       </Card>

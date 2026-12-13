@@ -3,11 +3,13 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { NAV_ITEMS } from '../config/navigation'
 import { BRAND } from '../config/branding'
 import { useAuth } from '../context/AuthContext'
+import { useClient } from '../context/ClientContext'
 import { LogoMark } from './Logo'
 import { classes } from '../utils/format'
 
 export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile }) {
   const { currentUser } = useAuth()
+  const { client } = useClient()
   const isClient = !!currentUser?.isClient
   const items = NAV_ITEMS.filter((n) => !(isClient && n.teamOnly))
   const width = collapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'
@@ -70,12 +72,16 @@ export default function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile
 
       {/* Status + collapse */}
       <div className="border-t border-slate-200 p-3 dark:border-noc-border">
-        <div className={classes('mb-2 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 dark:bg-emerald-500/10', collapsed && 'lg:justify-center lg:px-0')}>
+        <div className={classes('mb-2 flex items-center gap-2 rounded-lg px-3 py-2', client ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-slate-100 dark:bg-noc-panel2', collapsed && 'lg:justify-center lg:px-0')}>
           <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+            {client && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />}
+            <span className={classes('relative inline-flex h-2.5 w-2.5 rounded-full', client ? 'bg-emerald-500' : 'bg-slate-400')} />
           </span>
-          {!collapsed && <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">NOC Online</span>}
+          {!collapsed && (
+            <span className={classes('text-xs font-semibold', client ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400')}>
+              {client ? 'NOC Online' : 'No client yet'}
+            </span>
+          )}
         </div>
         <button
           onClick={onToggle}

@@ -1,11 +1,10 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { CLIENTS } from '../data/clients'
 
 // ---------------------------------------------------------------------------
-// Mock authentication (frontend demo).
+// Frontend authentication (no backend yet).
 // Team users have full access. Client users are scoped to ONE client (clientId)
 // and can only monitor that ISP.
-// NOTE: passwords are stored in localStorage for DEMO only — a real backend must
+// NOTE: passwords are stored in localStorage only — a real backend must
 // hash them and scope every API response by the user's clientId.
 // ---------------------------------------------------------------------------
 
@@ -15,27 +14,16 @@ const USERS_KEY = 'mtnoc_users_v2'
 const SESSION_KEY = 'mtnoc_session_v3'
 const LEGACY_SESSION_KEY = 'mtnoc_session_v2'
 
-const TEAM_USERS = [
-  { id: 1, name: 'Mahfuz Titas', username: 'mahfuz', email: 'mahfuztitas01@gmail.com', role: 'Super Admin', status: 'active', password: 'admin123', clientId: null, lastLogin: 'Today, 09:12' },
-  { id: 2, name: 'Rahat Hossain', username: 'rahat', email: 'rahat@noc.local', role: 'NOC Engineer', status: 'active', password: 'rahat123', clientId: null, lastLogin: 'Today, 08:40' },
-  { id: 3, name: 'Sadia Islam', username: 'sadia', email: 'sadia@noc.local', role: 'Support Engineer', status: 'active', password: 'sadia123', clientId: null, lastLogin: 'Yesterday, 18:22' },
-  { id: 4, name: 'Arif Khan', username: 'arif', email: 'arif@noc.local', role: 'Viewer', status: 'disabled', password: 'arif123', clientId: null, lastLogin: '12 Sep, 11:05' },
+// Only the owner's account is built in. Every other account must be created
+// by the owner in Management — there are no demo team/client users.
+const SEED_USERS = [
+  { id: 1, name: 'Mahfuz Titas', username: 'mahfuz', email: 'mahfuztitas01@gmail.com', role: 'Super Admin', status: 'active', password: 'admin123', clientId: null, lastLogin: 'Never' },
 ]
 
-// One user per client — scoped to that client only.
-const CLIENT_USERS = CLIENTS.map((c, i) => ({
-  id: 1000 + i,
-  name: `${c.name}`,
-  username: c.id,
-  email: c.contact,
-  role: 'Client',
-  status: 'active',
-  password: `${c.id}123`,
-  clientId: c.id,
-  lastLogin: 'Never',
-}))
-
-const SEED_USERS = [...TEAM_USERS, ...CLIENT_USERS]
+// Demo accounts shipped by older versions; dropped from stored users so they
+// no longer appear or log in. Owner-created users (Date.now() ids) are kept.
+const DEMO_USERNAMES = new Set(['rahat', 'sadia', 'arif', 'rahim', 'karim', 'sangram', 'nabin', 'sakib', 'titaslink', 'bismillah', 'fastnet', 'delta', 'prime', 'nexus', 'orbital', 'connect', 'speednet', 'urbannet', 'galaxy', 'optica', 'megaline', 'cloudnet', 'wireline'])
+const isDemoUser = (u) => u && u.id !== 1 && DEMO_USERNAMES.has(String(u.username || '').toLowerCase())
 
 function load(key, fallback) {
   try {
@@ -54,12 +42,16 @@ function load(key, fallback) {
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [users, setUsers] = useState(() =>
-    load(USERS_KEY, SEED_USERS).map((u) =>
-      u && u.email === 'mahfuz@noc.local' ? { ...u, email: 'mahfuztitas01@gmail.com' } : u,
-    ),
-  )
-  const [currentUser, setCurrentUser] = useState(() => load(SESSION_KEY, null))
+  const [users, setUsers] = useState(() => {
+    const stored = load(USERS_KEY, SEED_USERS)
+      .filter((u) => u && !isDemoUser(u))
+      .map((u) => (u.email === 'mahfuz@noc.local' ? { ...u, email: 'mahfuztitas01@gmail.com' } : u))
+    return stored.some((u) => u.id === 1) ? stored : [...SEED_USERS, ...stored]
+  })
+  const [currentUser, setCurrentUser] = useState(() => {
+    const session = load(SESSION_KEY, null)
+    return session && !isDemoUser(session) ? session : null
+  })
   const [remember, setRemember] = useState(() => Boolean(load(SESSION_KEY, null)))
 
   // Clear the old always-persistent session so visitors land on the Login page.

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { CLIENTS, buildClientData } from '../data/clients'
+import { buildClientData } from '../data/clients'
 import { useAuth } from './AuthContext'
 
 const CLIENT_KEY = 'mtnoc_client'
@@ -54,7 +54,7 @@ export function ClientProvider({ children }) {
   // Client users are locked to their own client.
   const lockedClientId = currentUser?.isClient ? currentUser.clientId : null
 
-  const [selectedId, setSelectedId] = useState(() => loadRaw(CLIENT_KEY, CLIENTS[0].id))
+  const [selectedId, setSelectedId] = useState(() => loadRaw(CLIENT_KEY, null))
   const [overrides, setOverrides] = useState(() => loadJSON(CONTACTS_KEY, {}))
   // Per-client device lists (persisted so add/edit/delete survive navigation & reload).
   const [deviceStore, setDeviceStore] = useState(() => loadJSON(DEVICES_KEY, {}))
@@ -112,25 +112,29 @@ export function ClientProvider({ children }) {
     }
   }, [removed])
 
-  // Full client list: built-ins (minus removed) + user-added (minus removed).
-  const allClients = useMemo(() => {
-    const base = CLIENTS.filter((c) => !removed.includes(c.id))
-    const extra = added.filter((c) => !removed.includes(c.id))
-    return [...base, ...extra]
-  }, [added, removed])
+  // Client list = ONLY clients the user added (minus removed). There are no
+  // built-in/demo clients; stale ids from older versions are ignored.
+  const allClients = useMemo(
+    () => added.filter((c) => c && c.id && c.name && !removed.includes(c.id)),
+    [added, removed]
+  )
 
   const effectiveId = lockedClientId || selectedId
   const applyOverride = (c) => ({ ...c, ...(overrides[c.id] || {}) })
 
   const clients = useMemo(() => allClients.map(applyOverride), [allClients, overrides])
+  // Null when no client has been added yet (or the stored id is unknown,
+  // e.g. a demo client id left in localStorage by an older version).
   const client = useMemo(() => {
-    const found = allClients.find((c) => c.id === effectiveId)
-    return applyOverride(found || allClients[0] || CLIENTS[0])
+    const found = allClients.find((c) => c.id === effectiveId) || allClients[0]
+    return found ? applyOverride(found) : null
   }, [allClients, effectiveId, overrides])
 
   const data = useMemo(() => {
-    const base = buildClientData(client)
-    if (Array.isArray(deviceStore[client.id])) base.devices = deviceStore[client.id]
+    if (!client) return buildClientData(null)
+    const saved = Array.isArray(deviceStore[client.id]) ? deviceStore[client.id] : []
+    const base = buildClientData(client, saved)
+    base.kpis = { ...base.kpis, onlineDevices: saved.filter((d) => d.status === 'online').length }
     if (topologyStore[client.id] && typeof topologyStore[client.id] === 'object') base.topology = topologyStore[client.id]
     return base
   }, [client, deviceStore, topologyStore])
@@ -142,14 +146,10 @@ export function ClientProvider({ children }) {
     setOverrides((prev) => ({ ...prev, [id]: { ...(prev[id] || {}), ...patch } }))
 
   const addClient = (data) => {
-    const usedIds = new Set([...CLIENTS.map((c) => c.id), ...added.map((c) => c.id)])
+    const usedIds = new Set(added.map((c) => c.id))
     let id = slugify(data.name)
     let n = 2
     while (usedIds.has(id)) id = `${slugify(data.name)}-${n++}`
-
-    const usedBases = new Set([...CLIENTS.map((c) => c.base), ...added.map((c) => c.base)])
-    let base = 210
-    while (usedBases.has(base)) base += 10
 
     const letters = String(data.name || '').replace(/[^A-Za-z]/g, '').toUpperCase()
     const newClient = {
@@ -158,11 +158,9 @@ export function ClientProvider({ children }) {
       short: (data.short || letters.slice(0, 3) || 'ISP').toUpperCase(),
       region: (data.region || '').trim() || '—',
       plan: data.plan || 'Business',
-      status: 'online',
+      status: 'offline',
       contact: (data.contact || '').trim(),
       whatsapp: '',
-      seed: Math.floor(Math.random() * 200) + 5,
-      base,
       added: true,
     }
     setAdded((prev) => [...prev, newClient])
@@ -172,7 +170,9 @@ export function ClientProvider({ children }) {
   const removeClient = (id) => {
     setRemoved((prev) => (prev.includes(id) ? prev : [...prev, id]))
     setAdded((prev) => prev.filter((c) => c.id !== id))
-    setSelectedId((cur) => (cur === id ? CLIENTS.find((c) => c.id !== id)?.id || CLIENTS[0].id : cur))
+    setDeviceStore((prev) => { const n = { ...prev }; delete n[id]; return n })
+    setTopologyStore((prev) => { const n = { ...prev }; delete n[id]; return n })
+    setSelectedId((cur) => (cur === id ? added.find((c) => c.id !== id && !removed.includes(c.id))?.id || null : cur))
   }
 
   const saveDevices = (id, devices) => setDeviceStore((prev) => ({ ...prev, [id]: devices }))
@@ -186,7 +186,8 @@ export function ClientProvider({ children }) {
   const value = {
     client,
     clients,
-    clientId: effectiveId,
+    clientId: client ? client.id : null,
+    hasClients: allClients.length > 0,
     setClientId,
     data,
     deviceStore,

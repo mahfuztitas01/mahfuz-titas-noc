@@ -29,13 +29,8 @@ export default function Clients() {
   const [tgStatus, setTgStatus] = useState('')
 
   const enriched = useMemo(() => clients.map((c) => {
-    const d = buildClientData(c)
-    const saved = deviceStore[c.id]
-    if (Array.isArray(saved)) {
-      d.devices = saved
-      d.kpis = { ...d.kpis, onlineDevices: saved.filter((x) => x.status !== 'offline').length }
-    }
-    return { ...c, data: d }
+    const saved = Array.isArray(deviceStore[c.id]) ? deviceStore[c.id] : []
+    return { ...c, data: buildClientData(c, saved) }
   }), [clients, deviceStore])
 
   const online = enriched.filter((c) => c.status === 'online').length
@@ -181,6 +176,15 @@ export default function Clients() {
           </div>
         </Card>
       </div>
+
+      {clients.length === 0 && (
+        <Card>
+          <div className="py-8 text-center">
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">No client added yet</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Add your first ISP client below — only clients you add will ever appear here.</p>
+          </div>
+        </Card>
+      )}
 
       {/* client cards */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">

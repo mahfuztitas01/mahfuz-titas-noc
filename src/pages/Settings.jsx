@@ -87,7 +87,7 @@ export default function Settings() {
         {
           severity: 'critical',
           title: 'Test alert — high CPU utilization',
-          device: 'CORE-RT-1',
+          device: 'Test device',
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           description: 'This is a test alert from Mahfuz Titas NOC. Your Telegram alerts are working.',
         },
@@ -108,12 +108,7 @@ export default function Settings() {
   }
 
   const save = (what) => push(`${what} settings saved`, 'success')
-  const copyKey = () => {
-    navigator.clipboard?.writeText('mtnoc_live_sk_•••••7f3a').catch(() => {})
-    setCopied(true)
-    push('API key copied', 'success')
-    setTimeout(() => setCopied(false), 1500)
-  }
+  const copyKey = () => push('No API key generated yet', 'info')
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
@@ -164,9 +159,9 @@ export default function Settings() {
         {section === 'network' && (
           <Card title="Network" subtitle="Monitoring credentials and defaults">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Default Gateway"><input className="noc-input" defaultValue="172.17.55.2" /></Field>
+              <Field label="Default Gateway"><input className="noc-input" placeholder="e.g. 172.17.55.2" /></Field>
               <Field label="DNS Server"><input className="noc-input" defaultValue="8.8.8.8" /></Field>
-              <Field label="SNMP Community"><input className="noc-input" type="password" defaultValue="public" /></Field>
+              <Field label="SNMP Community"><input className="noc-input" type="password" placeholder="community string" /></Field>
               <Field label="SNMP Trap Port"><input className="noc-input" defaultValue="162" /></Field>
             </div>
             <div className="mt-4 flex justify-end"><Button icon={Save} onClick={() => save('Network')}>Save Changes</Button></div>
@@ -253,10 +248,10 @@ export default function Settings() {
         {section === 'api' && (
           <Card title="API" subtitle="Integrate external systems">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="API Base URL"><input className="noc-input" defaultValue="https://noc.mahfuztitas.local/api/v1" /></Field>
+              <Field label="API Base URL"><input className="noc-input" placeholder="https://your-backend.example.com/api/v1" /></Field>
               <Field label="API Key">
                 <div className="flex gap-2">
-                  <input className="noc-input font-mono" readOnly value="mtnoc_live_sk_•••••7f3a" />
+                  <input className="noc-input font-mono" readOnly value="" placeholder="No API key generated yet" />
                   <Button variant="outline" icon={copied ? Check : Copy} onClick={copyKey}>{copied ? 'Copied' : 'Copy'}</Button>
                 </div>
               </Field>
@@ -269,7 +264,7 @@ export default function Settings() {
           <Card title="Backup" subtitle="Configuration and data backup">
             <Toggle checked onChange={() => {}} label="Automatic daily backup" description="Runs every day at 02:00 (Asia/Dhaka)" />
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Backup Location"><input className="noc-input" defaultValue="/var/backups/mtnoc" /></Field>
+              <Field label="Backup Location"><input className="noc-input" placeholder="/var/backups/mtnoc" /></Field>
               <Field label="Retention (days)"><input className="noc-input" defaultValue="30" /></Field>
             </div>
             <div className="mt-4 flex flex-wrap gap-2 justify-end">

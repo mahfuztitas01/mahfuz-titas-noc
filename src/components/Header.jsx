@@ -5,7 +5,6 @@ import {
   Activity, AlertTriangle, Users, Link as LinkIcon, LogOut, UserCog, Settings as Cog,
 } from 'lucide-react'
 import { BRAND } from '../config/branding'
-import { devices, destinations, pppUsers, alertsSeed, links, users } from '../data/mockData'
 import { useTheme } from '../hooks/useTheme'
 import { useAuth } from '../context/AuthContext'
 import { useClient } from '../context/ClientContext'
@@ -26,8 +25,8 @@ function useClickOutside(ref, handler) {
 export default function Header({ title, onOpenMobile }) {
   const navigate = useNavigate()
   const { theme, toggle } = useTheme()
-  const { currentUser, logout } = useAuth()
-  const { client, locked } = useClient()
+  const { currentUser, logout, users } = useAuth()
+  const { client, clients, data, locked } = useClient()
   const userName = currentUser?.name || 'User'
   const userRole = currentUser?.role || 'NOC'
   const initials = userName.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
@@ -47,32 +46,20 @@ export default function Header({ title, onOpenMobile }) {
     const q = query.trim().toLowerCase()
     if (!q) return []
     const out = []
-    devices.forEach((d) => {
-      if (`${d.name} ${d.ip} ${d.type}`.toLowerCase().includes(q))
-        out.push({ type: 'Device', label: d.name, sub: `${d.type} · ${d.ip}`, to: '/devices', tone: 'info', icon: Server })
+    clients.forEach((c) => {
+      if (`${c.name} ${c.short} ${c.region}`.toLowerCase().includes(q))
+        out.push({ type: 'Client', label: c.name, sub: `${c.short} · ${c.region}`, to: '/clients', tone: 'info', icon: Users })
     })
-    pppUsers.forEach((u) => {
-      if (`${u.username} ${u.ip} ${u.mac}`.toLowerCase().includes(q))
-        out.push({ type: 'PPPoE', label: u.username, sub: `${u.ip} · ${u.mac}`, to: '/ppp-watchdog', tone: 'info', icon: Users })
-    })
-    destinations.forEach((d) => {
-      if (`${d.name} ${d.host}`.toLowerCase().includes(q))
-        out.push({ type: 'Destination', label: d.name, sub: d.host, to: '/destinations', tone: 'info', icon: Globe2 })
-    })
-    links.forEach((l) => {
-      if (l.name.toLowerCase().includes(q))
-        out.push({ type: 'Link', label: l.name, sub: `${l.current}/${l.capacity} Mbps`, to: '/link-capacity', tone: 'info', icon: LinkIcon })
-    })
-    alertsSeed.forEach((a) => {
-      if (`${a.title} ${a.device}`.toLowerCase().includes(q))
-        out.push({ type: 'Alert', label: a.title, sub: `${a.device} · ${a.time}`, to: '/', tone: severityToTone(a.severity), icon: AlertTriangle })
+    ;(data.devices || []).forEach((d) => {
+      if (`${d.name} ${d.ip} ${d.type || d.category || ''}`.toLowerCase().includes(q))
+        out.push({ type: 'Device', label: d.name, sub: `${d.category || d.type || ''} · ${d.ip}`, to: '/devices', tone: 'info', icon: Server })
     })
     users.forEach((u) => {
       if (`${u.name} ${u.username} ${u.role}`.toLowerCase().includes(q))
         out.push({ type: 'User', label: u.name, sub: `${u.username} · ${u.role}`, to: '/management', tone: 'info', icon: Users })
     })
     return out.slice(0, 8)
-  }, [query])
+  }, [query, clients, data.devices, users])
 
   const goTo = (to) => {
     navigate(to)
@@ -80,12 +67,7 @@ export default function Header({ title, onOpenMobile }) {
     setOpenSearch(false)
   }
 
-  const notifications = [
-    { id: 1, title: 'High bandwidth detected', time: '2 minutes ago', tone: 'warning' },
-    { id: 2, title: 'PPPoE session flapping', time: '8 minutes ago', tone: 'critical' },
-    { id: 3, title: 'Device recovered', time: '15 minutes ago', tone: 'success' },
-    { id: 4, title: 'Link latency improved', time: '25 minutes ago', tone: 'info' },
-  ]
+  const notifications = []
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-noc-border dark:bg-noc-panel/90">
@@ -110,7 +92,7 @@ export default function Header({ title, onOpenMobile }) {
           {locked ? (
             <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:border-noc-border dark:bg-noc-panel2 dark:text-slate-100">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              {client.name}
+              {client ? client.name : 'No client'}
             </span>
           ) : (
             <ClientSelector />
@@ -162,9 +144,11 @@ export default function Header({ title, onOpenMobile }) {
 
         {/* Right cluster */}
         <div className="ml-auto flex items-center gap-1 md:ml-2">
-          <div className="mr-1 hidden items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 lg:flex dark:bg-emerald-500/10">
-            <CircleCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">All Systems Operational</span>
+          <div className={classes('mr-1 hidden items-center gap-2 rounded-full px-3 py-1.5 lg:flex', client ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-slate-100 dark:bg-noc-panel2')}>
+            <CircleCheck className={classes('h-3.5 w-3.5', client ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400')} />
+            <span className={classes('text-xs font-medium', client ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400')}>
+              {client ? 'Monitoring ' + client.short : 'No client configured'}
+            </span>
           </div>
 
           <button
@@ -184,13 +168,16 @@ export default function Header({ title, onOpenMobile }) {
               aria-label="Notifications"
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />
+              {notifications.length > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500" />}
             </button>
             {openNotif && (
               <div className="absolute right-0 mt-2 w-80 animate-fade-in overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-noc-border dark:bg-noc-panel">
                 <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold dark:border-noc-border">
                   Notifications
                 </div>
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-400">No notifications</div>
+                ) : (
                 <ul className="max-h-80 overflow-y-auto">
                   {notifications.map((n) => (
                     <li key={n.id} className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 last:border-0 dark:border-noc-border/60">
@@ -202,9 +189,7 @@ export default function Header({ title, onOpenMobile }) {
                     </li>
                   ))}
                 </ul>
-                <button className="w-full px-4 py-2.5 text-center text-xs font-medium text-brand-600 hover:bg-slate-50 dark:hover:bg-noc-panel2">
-                  View all
-                </button>
+                )}
               </div>
             )}
           </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Eye, Server, RefreshCw } from 'lucide-react'
+import { Plus, Pencil, Trash2, Eye, Server } from 'lucide-react'
 import Card from '../components/Card'
 import Button from '../components/Button'
 import DataTable from '../components/DataTable'
@@ -14,12 +14,13 @@ import { usePingStatus } from '../hooks/usePingStatus'
 import { CATEGORIES, VENDORS, getVendor } from '../data/vendors'
 import { getModel, getModelsForVendor } from '../data/deviceModels'
 import { statusToTone } from '../utils/format'
+import NoClientState from '../components/NoClientState'
 
-const emptyForm = { name: '', ip: '', port: '', category: 'Router', vendor: 'mikrotik', model: 'rb4011', status: 'online', cpu: 0, memory: 0 }
+const emptyForm = { name: '', ip: '', port: '', category: 'Router', vendor: 'mikrotik', model: 'rb4011', status: 'offline', cpu: '', memory: '' }
 
 export default function Devices() {
   const { push } = useToast()
-  const { client, data, saveDevices, restoreDevices } = useClient()
+  const { client, data, saveDevices } = useClient()
   const list = data.devices
   const { status: liveStatus, reachable, checking, configured } = usePingStatus(list)
   const [modal, setModal] = useState(null) // {mode:'add'|'edit'}
@@ -56,7 +57,7 @@ export default function Devices() {
     if (modal.mode === 'add') {
       saveDevices(client.id, [
         ...list,
-        { ...buildDevice(), ip, port, id: Date.now(), status: form.status, cpu: Number(form.cpu), memory: Number(form.memory), uptime: '0h', lastSeen: 'Just now' },
+        { ...buildDevice(), ip, port, id: Date.now(), status: form.status, cpu: Number(form.cpu) || 0, memory: Number(form.memory) || 0, uptime: '—', lastSeen: '—' },
       ])
       push(`Device ${form.name} added`, 'success')
     } else {
@@ -64,7 +65,7 @@ export default function Devices() {
         client.id,
         list.map((d) =>
           d.id === form.id
-            ? { ...d, ...buildDevice(), ip, port, status: form.status, cpu: Number(form.cpu), memory: Number(form.memory), uptime: d.ip !== ip ? '0h' : d.uptime, lastSeen: d.ip !== ip ? 'Just now' : d.lastSeen }
+            ? { ...d, ...buildDevice(), ip, port, status: form.status, cpu: Number(form.cpu) || 0, memory: Number(form.memory) || 0, uptime: d.ip !== ip ? '—' : d.uptime, lastSeen: d.ip !== ip ? '—' : d.lastSeen }
             : d
         )
       )
@@ -101,7 +102,7 @@ export default function Devices() {
       <div className="w-24"><div className="mb-1 text-xs text-slate-500">{r.cpu ? `${r.cpu}%` : '—'}</div><ProgressBar value={r.cpu || 0} tone={r.cpu > 85 ? 'critical' : r.cpu > 65 ? 'warning' : 'success'} height="h-1.5" /></div>
     ) },
     { key: 'memory', header: 'Memory', render: (r) => (r.memory ? `${r.memory}%` : '—') },
-    { key: 'uptime', header: 'Uptime' },
+    { key: 'uptime', header: 'Uptime', render: (r) => r.uptime || '—' },
     { key: 'actions', header: 'Actions', align: 'right', render: (r) => (
       <div className="flex items-center justify-end gap-1">
         <button className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-600 dark:hover:bg-noc-panel2" onClick={() => setDetails(r)} title="View"><Eye className="h-4 w-4" /></button>
@@ -111,6 +112,8 @@ export default function Devices() {
     ) },
   ]
 
+  if (!client) return <NoClientState />
+
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
@@ -119,11 +122,11 @@ export default function Devices() {
 
       <Card
         title={`Local Devices — ${client.short}`}
-        subtitle={`${list.length} devices · ${configured ? (reachable ? 'live ping from your PC' : 'backend offline — showing last known') : 'demo data (simulated)'}`}
+        subtitle={`${list.length} devices · ${configured ? (reachable ? 'live ping from your PC' : 'backend offline — showing last known') : 'status as entered — connect a backend for live ping'}`}
         action={
           <span className={'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ' + (!configured ? 'bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-400' : reachable ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400')}>
             <span className={'h-2 w-2 rounded-full ' + (!configured ? 'bg-sky-500' : checking ? 'bg-amber-500 animate-pulse' : reachable ? 'bg-emerald-500' : 'bg-red-500')} />
-            {!configured ? 'Demo' : checking ? 'Pinging…' : reachable ? 'Live' : 'Offline'}
+            {!configured ? 'Manual' : checking ? 'Pinging…' : reachable ? 'Live' : 'Offline'}
           </span>
         }
       >
@@ -131,9 +134,9 @@ export default function Devices() {
           <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <Server className="h-10 w-10 text-slate-300 dark:text-slate-600" />
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No devices for {client.name}</p>
-            <p className="text-xs text-slate-400">You removed all devices. Restore the demo devices, or add a new one.</p>
+            <p className="text-xs text-slate-400">Add this client's first device — only devices you add will ever appear here.</p>
             <div className="flex gap-2">
-              <Button variant="outline" icon={RefreshCw} onClick={() => restoreDevices(client.id)}>Restore demo devices</Button>
+              <Button variant="outline" icon={Plus} onClick={openAdd}>Add Device</Button>
             </div>
           </div>
         ) : (
@@ -216,7 +219,7 @@ export default function Devices() {
                 Category: details.category || details.type, Vendor: getVendor(details.vendor).name,
                 Model: getModel(details.model)?.name || '—',
                 Status: details.status, Port: details.port || '—', CPU: details.cpu ? `${details.cpu}%` : '—', Memory: details.memory ? `${details.memory}%` : '—',
-                Uptime: details.uptime, 'Last Seen': details.lastSeen,
+                Uptime: details.uptime || '—', 'Last Seen': details.lastSeen || '—',
               }).map(([k, v]) => (
                 <div key={k} className="rounded-lg bg-slate-50 p-3 dark:bg-noc-panel2">
                   <dt className="text-xs text-slate-500 dark:text-slate-400">{k}</dt>

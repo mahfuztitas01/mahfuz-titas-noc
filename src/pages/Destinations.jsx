@@ -6,6 +6,7 @@ import DataTable from '../components/DataTable'
 import { useClient } from '../context/ClientContext'
 import { useToast } from '../components/Toast'
 import { statusToTone } from '../utils/format'
+import NoClientState from '../components/NoClientState'
 
 export default function Destinations() {
   const { push } = useToast()
@@ -31,8 +32,13 @@ export default function Destinations() {
     { key: 'lastCheck', header: 'Last Check', align: 'right' },
   ]
 
+  if (!client) return <NoClientState />
+
   return (
     <div className="space-y-6">
+      {destinations.length === 0 && (
+        <Card><div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">No destination checks yet — connect a backend to start monitoring destinations.</div></Card>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {destinations.map((d) => (
           <Card key={d.name}>

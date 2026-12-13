@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // API service layer.
 //
-// This app currently runs on MOCK data. Every function here is the single
+// This app currently has no measured data (empty shapes from mockData.js).
+// Every function here is the single
 // place a real backend/WebSocket will plug into later. Swap the bodies for
 // `fetch('/api/...')` calls and the UI keeps working unchanged.
 // ---------------------------------------------------------------------------
@@ -35,9 +36,8 @@ export const api = {
 }
 
 // Real backend base URL (optional ping service).
-// When nothing is configured the app runs fully on simulated demo data and
-// never contacts a backend, so no failed network requests appear in the
-// browser console ("backend offline" leftovers are gone).
+// When nothing is configured the app never contacts a backend, so no
+// failed network requests appear in the browser console.
 export function isBackendConfigured() {
   try {
     const v = localStorage.getItem('mtnoc_backend')
@@ -63,7 +63,7 @@ export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || ''
 
 // Ping a list of device hosts from the backend; returns per-host online/offline.
 // If no backend is configured this resolves immediately WITHOUT any network
-// request, keeping the dashboard error-free in demo mode.
+// request, keeping the dashboard error-free.
 export async function pingHosts(hosts) {
   if (!isBackendConfigured()) return { configured: false, results: [] }
   const res = await fetch(`${getBackendUrl()}/api/ping`, {

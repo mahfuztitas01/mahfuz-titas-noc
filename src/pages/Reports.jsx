@@ -7,8 +7,8 @@ import { useToast } from '../components/Toast'
 
 export default function Reports() {
   const { push } = useToast()
-  const [from, setFrom] = useState('2026-09-01')
-  const [to, setTo] = useState('2026-09-30')
+  const [from, setFrom] = useState(() => new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10))
+  const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10))
   const [selected, setSelected] = useState(reports[0])
   const [generated, setGenerated] = useState(false)
 

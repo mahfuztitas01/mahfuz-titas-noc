@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { alertsSeed } from '../data/mockData'
 import { dispatchAlert } from '../services/notifications'
 
 // Threshold rules — when a live metric crosses a threshold, an alert is raised.
 // Replace `live` with real API/WebSocket metrics later; the shape stays the same.
 const RULES = [
-  { id: 'bw', metric: 'bandwidth', threshold: 700, severity: 'warning', device: 'CORE-RT-1', title: 'High bandwidth utilization', desc: 'Total bandwidth exceeded 700 Mbps.' },
-  { id: 'lat', metric: 'latency', threshold: 28, severity: 'critical', device: 'Google DNS', title: 'High latency detected', desc: 'Latency to Google DNS exceeded 28 ms.' },
-  { id: 'cpu', metric: 'cpu', threshold: 90, severity: 'critical', device: 'CORE-RT-1', title: 'High CPU utilization', desc: 'Core router CPU sustained above 90%.' },
-  { id: 'ppp', metric: 'pppoeActive', threshold: 128, severity: 'warning', device: 'EDGE-RT-1', title: 'PPPoE session surge', desc: 'Active PPPoE sessions exceeded 128.' },
+  { id: 'bw', metric: 'bandwidth', threshold: 700, severity: 'warning', device: 'Network', title: 'High bandwidth utilization', desc: 'Total bandwidth exceeded 700 Mbps.' },
+  { id: 'lat', metric: 'latency', threshold: 28, severity: 'critical', device: 'Network', title: 'High latency detected', desc: 'Latency exceeded 28 ms.' },
+  { id: 'cpu', metric: 'cpu', threshold: 90, severity: 'critical', device: 'Network', title: 'High CPU utilization', desc: 'CPU sustained above 90%.' },
+  { id: 'ppp', metric: 'pppoeActive', threshold: 128, severity: 'warning', device: 'Network', title: 'PPPoE session surge', desc: 'Active PPPoE sessions exceeded 128.' },
 ]
 
 const COOLDOWN_MS = 15000
@@ -18,7 +17,7 @@ const COOLDOWN_MS = 15000
  * @param seedAlerts  starting alerts (per client)
  * @param resetKey    when this changes (e.g. client id), alert state resets
  */
-export function useAlertEngine(live, seedAlerts = alertsSeed, resetKey = 'default', clientMeta = {}) {
+export function useAlertEngine(live, seedAlerts = [], resetKey = 'default', clientMeta = {}) {
   const [alerts, setAlerts] = useState(seedAlerts)
   const firingRef = useRef(new Set())
   const cooldownRef = useRef({})
